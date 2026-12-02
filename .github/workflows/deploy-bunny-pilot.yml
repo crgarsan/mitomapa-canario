@@ -1,0 +1,61 @@
+name: Validate and publish the Bunny pilot
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/deploy-bunny-pilot.yml'
+      - 'tools/publish_bunny.py'
+      - 'tests/test_publish_bunny.py'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Publish a verified copy to the independent Bunny hostname
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - name: Test the independent publish policy without credentials
+        run: python3 -m unittest discover -s tests -p test_publish_bunny.py
+
+  deploy:
+    needs: validate
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main' && github.repository == 'crgarsan/mitomapa-canario'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment:
+      name: bunny-pilot
+      url: https://mitomapapilotofa96740.b-cdn.net/
+    concurrency:
+      group: mitomapa-bunny-pilot
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - name: Install FFmpeg for the English stories
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Check release metadata and prepare the bilingual copy
+        run: |
+          python3 tools/update_release.py --check
+          python3 tools/prepare_deploy.py --ffmpeg ffmpeg
+          python3 tools/publish_bunny.py .deploy --stage-native
+      - name: Upload and verify the exact snapshot in Bunny
+        run: python3 tools/publish_bunny.py .deploy --commit "$GITHUB_SHA"
+        env:
+          BUNNY_STORAGE_ACCESS_KEY: ${{ secrets.BUNNY_STORAGE_ACCESS_KEY }}
