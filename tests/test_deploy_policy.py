@@ -103,7 +103,7 @@ class DeployPolicyTests(unittest.TestCase):
 
     def test_manifest_and_complete_lock_have_integrity(self):
         self.assertTrue(self.manifest.get("private"))
-        self.assertEqual(self.manifest.get("engines", {}).get("node"), ">=22")
+        self.assertEqual(self.manifest.get("engines", {}).get("node"), ">=22.12.0")
         self.assertEqual(lock_errors(self.manifest, self.lock), [])
 
     def test_lock_policy_rejects_tampered_transitive_entries(self):

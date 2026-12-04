@@ -157,9 +157,10 @@ edición histórica 4.4.0 y **no reconstruye la adaptación GobCan vigente**.
 Las políticas de despliegue y de dependencias se comprueban con las pruebas
 del repositorio. El despliegue de `main` mediante GitHub Actions publica el
 Worker; las descargas históricas deben conservarse en el manifiesto público.
-La publicación usa Wrangler **4.152.0**, fijado en el manifiesto y el bloqueo de
-dependencias. El flujo instala con `npm ci` y Dependabot propone actualizaciones
-de las herramientas y las acciones de GitHub.
+La publicación usa Wrangler **4.171.0** y requiere Node.js 22.12.0 o posterior.
+Wrangler está fijado en el manifiesto y el archivo de bloqueo. El flujo instala
+con `npm ci` y Dependabot propone actualizaciones de las herramientas y las
+acciones de GitHub.
 
 Las fuentes web no incluyen proyectos ELPX, archivos ZIP anidados ni los WAV
 originales. El paquete del REA incluye el editable y su documentación.
