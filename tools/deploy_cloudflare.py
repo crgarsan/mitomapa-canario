@@ -20,7 +20,7 @@ ANSI_ESCAPE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 def missing_approved_version(result, version_id, account_id):
     """Recognize only Wrangler's pre-activation lookup of this exact version.
 
-    In the locked Wrangler 4.152.0, this endpoint is read before the deployment
+    In the locked Wrangler 4.171.0, this endpoint is read before the deployment
     POST. Never retry an error from /deployments or an ambiguous response.
     """
     stdout = ANSI_ESCAPE.sub('', result.stdout)
