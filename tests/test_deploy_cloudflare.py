@@ -85,10 +85,11 @@ class DeployCloudflareTests(unittest.TestCase):
         }
 
     def run_deploy(self, credentials=None, **extra):
-        # Keep real subprocess/file behaviour and replace only the test clock.
+        # Replace only the deployment module clock. Subprocess uses its own real waits.
         bootstrap = """
-import json, os, runpy, subprocess, time
+import importlib.util, json, os, time
 from pathlib import Path
+from types import SimpleNamespace
 elapsed = [0.0]
 clock_calls = [0]
 clock = time.monotonic
@@ -107,9 +108,11 @@ def monotonic():
     # The process-tree timeout case retains the real monotonic clock.
     current = clock() if os.environ.get('SIMULATE_TIMEOUT') else 1000.0
     return current + elapsed[0] + spent + timeout_offset
-time.sleep = sleep
-time.monotonic = monotonic
-runpy.run_path(os.environ['DEPLOY_SCRIPT'], run_name='__main__')
+spec = importlib.util.spec_from_file_location('deploy_cloudflare', os.environ['DEPLOY_SCRIPT'])
+deploy = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(deploy)
+deploy.time = SimpleNamespace(sleep=sleep, monotonic=monotonic)
+deploy.main()
 """
         command = [sys.executable, '-c', bootstrap]
         return subprocess.run(command, cwd=self.root,
