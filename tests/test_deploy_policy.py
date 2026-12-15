@@ -43,6 +43,15 @@ def lock_errors(manifest, lock):
             if not EXACT_VERSION.fullmatch(package.get("version", "")):
                 errors.append(f"Unpinned package: {name}")
             url = urlsplit(package.get("resolved", ""))
+            # This covers npm's installed copies, including aliases and nested
+            # dependencies. Bundled code must be checked in the vendor tarballs.
+            if (name.rsplit("node_modules/", 1)[-1] == "ws"
+                    or package.get("name") == "ws" or url.path.startswith("/ws/-/")):
+                ws_version = package.get("version", "")
+                match = re.fullmatch(r"8\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", ws_version)
+                if (not match or tuple(map(int, match.groups())) < (23, 2)
+                        or url.path != f"/ws/-/ws-{ws_version}.tgz"):
+                    errors.append(f"Expected a stable ws 8.x >= 8.23.2: {name}")
             if (url.scheme != "https" or url.netloc != "registry.npmjs.org"
                     or not url.path.endswith(".tgz") or url.query or url.fragment):
                 errors.append(f"Unexpected package origin: {name}")
@@ -103,8 +112,34 @@ class DeployPolicyTests(unittest.TestCase):
 
     def test_manifest_and_complete_lock_have_integrity(self):
         self.assertTrue(self.manifest.get("private"))
-        self.assertEqual(self.manifest.get("engines", {}).get("node"), ">=22")
+        self.assertEqual(self.manifest.get("engines", {}).get("node"), ">=22.12.0")
         self.assertEqual(lock_errors(self.manifest, self.lock), [])
+
+    def test_ws_policy_checks_nested_packages_and_aliases(self):
+        cases = [
+            ("8.21.0", "8.21.0", False),
+            ("8.23.0", "8.23.0", False),
+            ("8.23.1", "8.23.1", False),
+            ("8.23.2-rc.1", "8.23.2-rc.1", False),
+            ("8.23.2", "8.23.1", False),
+            ("8.23.2", "8.23.2", True),
+            ("8.23.10", "8.23.10", True),
+            ("8.24.0", "8.24.0", True),
+        ]
+        for path in ("node_modules/miniflare/node_modules/ws", "node_modules/socket-alias"):
+            for version, archive, valid in cases:
+                with self.subTest(path=path, version=version, archive=archive):
+                    lock = copy.deepcopy(self.lock)
+                    lock["packages"][path] = {
+                        "version": version,
+                        "resolved": f"https://registry.npmjs.org/ws/-/ws-{archive}.tgz",
+                        "integrity": "sha512-" + base64.b64encode(bytes(64)).decode(),
+                    }
+                    if path.endswith("socket-alias"):
+                        lock["packages"][path]["name"] = "ws"
+                    errors = lock_errors(self.manifest, lock)
+                    expected = [] if valid else [f"Expected a stable ws 8.x >= 8.23.2: {path}"]
+                    self.assertEqual(errors, expected)
 
     def test_lock_policy_rejects_tampered_transitive_entries(self):
         dependency = next(iter(self.lock["packages"]["node_modules/wrangler"]["dependencies"]))

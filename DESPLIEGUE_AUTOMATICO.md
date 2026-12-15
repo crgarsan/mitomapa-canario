@@ -115,10 +115,23 @@ en la publicación automática. El progreso guardado permanece en su origen.
 
 Las acciones oficiales se fijan por SHA y mantienen Node 22 para el proyecto,
 sin activar la caché automática de paquetes. La validación consulta los avisos
-de npm antes de acceder a las credenciales. Mientras el Wrangler fijado incluya
-Miniflare 5.20261019.2-beta, un override limitado a esa versión resuelve Undici
-7.30.1. Debe revisarse al actualizar Wrangler; no se aplica un retroceso de la
-CLI. Pillow 13.0.0 se utiliza únicamente en validación y preparación local.
+de npm antes de acceder a las credenciales. Pillow 13.0.0 se utiliza únicamente
+en validación y preparación local.
+
+El proyecto fija `ws` 8.23.2 para la dependencia que npm instala con Miniflare
+5.20261201.0-beta. Esta regla solo cambia la copia instalada por npm. Wrangler
+4.171.0 incorpora otras dos copias y Miniflare una, todavía en 8.23.1. Mientras
+estén pendientes de actualización, eviten exponer servidores de desarrollo.
+El flujo de publicación solo usa los comandos de gestión de versiones.
+
+Antes de integrar la actualización, comprueben las tres copias incorporadas
+en los paquetes oficiales de npm además de ejecutar `npm ls ws --all`.
+Verifiquen la integridad SHA-512 de los paquetes y revisen los archivos
+`wrangler-dist/cli.js` de Wrangler y `dist/src/index.js` de Miniflare. Para
+la serie 8, las tres copias deben incluir las correcciones de
+[ws 8.23.2](https://github.com/websockets/ws/releases/tag/8.23.2).
+Retiren la regla temporal cuando Miniflare resuelva por sí mismo una versión
+corregida y repitan la validación del archivo de bloqueo.
 
 El encabezado HSTS se limita al host que responde, sin `includeSubDomains` ni
 `preload`. La publicación usa `wrangler versions upload` y activa únicamente
@@ -146,7 +159,7 @@ queda tiempo suficiente. Se registra la UUID, el intento y el presupuesto
 restante, sin volcar la salida capturada de la CLI. Sólo acepta un diagnóstico
 inequívoco de stderr para la cuenta, el Worker y la UUID exactos; no utiliza
 `latest` ni selecciona otra versión. El error de consulta se produce antes del
-POST de activación en el Wrangler fijado, 4.152.0. Al actualizar esa dependencia,
+POST de activación en el Wrangler fijado, 4.171.0. Al actualizar esa dependencia,
 revisa también este contrato y las pruebas del wrapper.
 
 La política anterior se agotaba con cinco intentos y sólo 15 segundos de
