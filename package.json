@@ -8,5 +8,10 @@
     "dompurify": "3.5.0",
     "fflate": "0.8.3",
     "wrangler": "4.171.0"
+  },
+  "overrides": {
+    "miniflare@5.20261201.0-beta": {
+      "ws": "8.23.2"
+    }
   }
 }
